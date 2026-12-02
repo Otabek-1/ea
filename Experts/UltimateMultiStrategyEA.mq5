@@ -140,6 +140,7 @@ string               g_symbol;
 ENUM_TIMEFRAMES      g_tf;
 datetime             g_lastBarTime = 0;
 bool                 g_initialized = false;
+TradeDecision        g_lastDecision;
 
 //+------------------------------------------------------------------+
 //| Expert initialization                                             |
@@ -234,6 +235,7 @@ int OnInit()
    g_cfg.DashboardY                = InpDashboardY;
    
    g_cfg.Sanitize();
+   g_lastDecision.Reset();
    
    //--- Safety banner
    if(AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL)
@@ -338,10 +340,8 @@ void OnTick()
    g_regime.Classify(snap);
    
    //--- Dashboard update every tick (light)
-   TradeDecision lastDec;
-   lastDec.Reset();
    RiskState riskState = g_risk.GetState();
-   g_dash.Update(snap, lastDec, riskState, g_stratMan.GetStatusText());
+   g_dash.Update(snap, g_lastDecision, riskState, g_stratMan.GetStatusText());
    
    if(!isNewBar) return;
    g_lastBarTime = curBar;
@@ -351,11 +351,12 @@ void OnTick()
    if(!g_risk.IsTradingAllowed(reason))
    {
       g_log.Info("Trading not allowed: " + reason);
-      g_dash.Update(snap, lastDec, g_risk.GetState(), g_stratMan.GetStatusText());
+      g_dash.Update(snap, g_lastDecision, g_risk.GetState(), g_stratMan.GetStatusText());
       return;
    }
    
-   TradeDecision decision = g_stratMan.EvaluateAll(snap);
+   g_lastDecision = g_stratMan.EvaluateAll(snap);
+   TradeDecision decision = g_lastDecision;
    
    //--- Log decision
    DecisionLog dlog;
